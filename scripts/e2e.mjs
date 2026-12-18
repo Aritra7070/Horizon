@@ -44,6 +44,28 @@ async function newPage(label, viewport = { width: 1440, height: 940 }) {
 
 const shot = (page, name, opts = {}) => page.screenshot({ path: `${SHOTS}/${name}.png`, ...opts });
 
+const countPdfPages = (buffer) => (buffer.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+
+async function mobileHeaderLayout(page) {
+  return page.evaluate(() => {
+    const inner = document.querySelector('.app-header-inner');
+    const brand = document.querySelector('.app-header .brand');
+    const menu = document.querySelector('.app-header .user-menu');
+    if (!inner || !brand || !menu) return null;
+    const i = inner.getBoundingClientRect();
+    const b = brand.getBoundingClientRect();
+    const m = menu.getBoundingClientRect();
+    return {
+      innerCenter: i.left + i.width / 2,
+      innerRight: i.right,
+      padRight: parseFloat(getComputedStyle(inner).paddingRight),
+      brandRight: b.right,
+      menuLeft: m.left,
+      menuRight: m.right,
+    };
+  });
+}
+
 async function gotoLanding(page) {
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.hero-title', { timeout: 20000 });
@@ -468,6 +490,16 @@ const printState = await s2.evaluate(() => ({
 }));
 check('print mode hides chrome and keeps pass visible', printState.header === 'none' && printState.side === 'none' && printState.heading === 'none' && printState.cardVisibility === 'visible', JSON.stringify(printState));
 await shot(s2, '16-pass-print', { fullPage: false });
+
+// page.pdf() follows the emulated media, so keep print media active while exporting.
+const printPdfA4 = await s2.pdf({ printBackground: true, preferCSSPageSize: true });
+writeFileSync(`${SHOTS}/16-pass-print-a4.pdf`, printPdfA4);
+const a4Pages = countPdfPages(printPdfA4);
+check('print / PDF (A4) fits the pass on exactly one page', a4Pages === 1, `pages=${a4Pages}`);
+const printPdfLetter = await s2.pdf({ format: 'Letter', printBackground: true });
+writeFileSync(`${SHOTS}/16-pass-print-letter.pdf`, printPdfLetter);
+const letterPages = countPdfPages(printPdfLetter);
+check('print / PDF (Letter) fits the pass on exactly one page', letterPages === 1, `pages=${letterPages}`);
 await s2.emulateMedia({ media: 'screen' });
 
 /* ====================================================================== */
@@ -610,6 +642,15 @@ await waitPass(mStu);
 await mStu.waitForSelector('.pass-card.is-checked-in', { timeout: 10000 });
 await mStu.waitForTimeout(1300);
 await shot(mStu, '24-mobile-pass', { fullPage: true });
+const passHeader = await mobileHeaderLayout(mStu);
+check(
+  'mobile pass header pins the profile menu to the right edge',
+  !!passHeader &&
+    Math.abs(passHeader.innerRight - passHeader.padRight - passHeader.menuRight) <= 2 &&
+    passHeader.menuLeft > passHeader.innerCenter &&
+    passHeader.menuLeft - passHeader.brandRight > 24,
+  JSON.stringify(passHeader),
+);
 
 // mobile registration form
 await studentSignOut(mStu);
@@ -619,6 +660,15 @@ await signIn(mStu2, 'isha.rao@campus.edu', 'Isha Rao');
 await mStu2.waitForSelector('#register-form', { timeout: 15000 });
 await mStu2.waitForTimeout(400);
 await shot(mStu2, '25-mobile-register', { fullPage: true });
+const registerHeader = await mobileHeaderLayout(mStu2);
+check(
+  'mobile register header pins the profile menu to the right edge',
+  !!registerHeader &&
+    Math.abs(registerHeader.innerRight - registerHeader.padRight - registerHeader.menuRight) <= 2 &&
+    registerHeader.menuLeft > registerHeader.innerCenter &&
+    registerHeader.menuLeft - registerHeader.brandRight > 24,
+  JSON.stringify(registerHeader),
+);
 
 /* ====================================================================== */
 /* Summary                                                                */

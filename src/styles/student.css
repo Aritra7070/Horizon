@@ -1481,6 +1481,11 @@
     display: none;
   }
 
+  /* The meta block is display:none, so keep the profile menu pinned to the right. */
+  .app-header-meta + .user-menu {
+    margin-left: auto;
+  }
+
   .pass-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1636,11 +1641,18 @@
 
   html,
   body {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     background: #fff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
+  /* Keep the ticket visible while everything else is hidden from the printout. */
   body * {
     visibility: hidden !important;
   }
@@ -1648,27 +1660,6 @@
   .pass-card,
   .pass-card * {
     visibility: visible !important;
-  }
-
-  .pass-card {
-    position: absolute !important;
-    top: 14mm;
-    left: 50% !important;
-    width: 160mm !important;
-    max-width: none !important;
-    margin: 0 !important;
-    border: 1px solid #b9b3a6 !important;
-    box-shadow: none !important;
-    transform: translateX(-50%) !important;
-    animation: none !important;
-  }
-
-  .pass-card .mini-copy {
-    display: none !important;
-  }
-
-  .pass-card .qr-plate {
-    transform: none !important;
   }
 
   .app-header,
@@ -1679,5 +1670,46 @@
   .toast-root,
   .modal-backdrop {
     display: none !important;
+  }
+
+  /* Collapse every app wrapper so only the pass card takes up page height. */
+  #app,
+  .app-shell,
+  .pass-main,
+  .pass-layout,
+  .pass-stage {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+
+  .pass-card {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 160mm !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    border: 1px solid #b9b3a6 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .pass-card .mini-copy {
+    display: none !important;
+  }
+
+  .pass-card .qr-plate {
+    transform: none !important;
   }
 }
