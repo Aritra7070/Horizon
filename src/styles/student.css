@@ -1,0 +1,1683 @@
+/* ==========================================================================
+   HORIZON '26 — Student app: shell header, registration, digital pass
+   ========================================================================== */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 520px at 100% -12%, rgba(255, 90, 31, 0.11), transparent 62%),
+    radial-gradient(700px 440px at -10% 110%, rgba(201, 242, 75, 0.14), transparent 65%),
+    var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+   App header
+   -------------------------------------------------------------------------- */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: rgba(241, 236, 224, 0.86);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+}
+
+.app-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 11px var(--gutter);
+}
+
+.app-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.header-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.header-tag svg {
+  flex: none;
+  color: var(--orange-deep);
+}
+
+.header-tag-venue {
+  overflow: hidden;
+  max-width: 280px;
+}
+
+.header-tag-venue span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-menu {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+
+.app-header-meta + .user-menu {
+  margin-left: 0;
+}
+
+.user-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-2);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.user-trigger:hover {
+  border-color: var(--line-strong);
+  background: #fcfaf4;
+  box-shadow: var(--shadow-sm);
+}
+
+.user-trigger > svg {
+  color: var(--ink-soft);
+  transition: transform 0.25s var(--ease);
+}
+
+.user-trigger[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 70;
+  width: 262px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper-2);
+  box-shadow: var(--shadow-md);
+  transform-origin: top right;
+  animation: dropIn 0.22s var(--ease);
+}
+
+.user-dropdown-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 6px;
+  padding: 6px 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.user-dropdown-head > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-dropdown-head strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-dropdown-head span:not(.avatar) {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.dropdown-item:hover {
+  background: rgba(22, 20, 15, 0.06);
+}
+
+.app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  width: 100%;
+  max-width: 1110px;
+  margin: 0 auto;
+  padding: 20px var(--gutter) 28px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-mute);
+}
+
+.app-footer > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.app-footer svg {
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+   Registration — layout + intro
+   -------------------------------------------------------------------------- */
+
+.register-main {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  align-items: start;
+  gap: clamp(26px, 5vw, 62px);
+  flex: 1;
+  width: 100%;
+  max-width: 1110px;
+  margin: 0 auto;
+  padding: clamp(26px, 4.6vw, 58px) var(--gutter) clamp(36px, 5vw, 64px);
+}
+
+.register-intro {
+  padding-top: 6px;
+}
+
+.register-intro h1 {
+  margin: 0 0 18px;
+  font-size: clamp(40px, 5.1vw, 64px);
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+}
+
+.register-intro h1 em {
+  color: var(--orange-deep);
+}
+
+.register-lede {
+  max-width: 44ch;
+  margin: 0 0 28px;
+  font-size: 16.5px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+
+.signed-in-card {
+  position: relative;
+  margin-bottom: 24px;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: 22px;
+  background:
+    radial-gradient(420px 200px at 100% 0%, rgba(201, 242, 75, 0.2), transparent 70%),
+    var(--ink);
+  color: var(--cream);
+  box-shadow: var(--shadow-md);
+}
+
+.signed-in-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-cream);
+}
+
+.signed-in-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.signed-in-head > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.signed-in-head > div span {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cream-mute);
+}
+
+.signed-in-head strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cream);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signed-in-card .verified-pill {
+  background: rgba(201, 242, 75, 0.14);
+  color: var(--lime);
+}
+
+.signed-in-event {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.1fr;
+  gap: 12px;
+}
+
+.signed-in-event > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mini-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--cream-mute);
+}
+
+.signed-in-event strong {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--cream);
+}
+
+.signed-in-event .mini-soft {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--cream-soft);
+}
+
+.register-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.register-rules li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.register-rules li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: rgba(22, 20, 15, 0.06);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.register-rules p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.register-rules strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Registration — form card
+   -------------------------------------------------------------------------- */
+
+.form-card {
+  position: relative;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--paper-2);
+  box-shadow: var(--shadow-md);
+}
+
+.form-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.form-head h2 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 2.3vw, 31px);
+  letter-spacing: -0.035em;
+}
+
+.form-head p:not(.kicker) {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.form-head-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--orange);
+  color: #1d0c05;
+  box-shadow: 0 14px 24px -14px rgba(255, 90, 31, 0.85);
+  transform: rotate(4deg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+
+.field label {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background-color: #fffdf8;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.field input::placeholder {
+  color: var(--ink-mute);
+  opacity: 0.85;
+}
+
+.field select {
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23585246' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+
+.field select:invalid {
+  color: var(--ink-mute);
+}
+
+.field input:hover,
+.field select:hover {
+  border-color: rgba(22, 20, 15, 0.42);
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--orange);
+  background-color: #fff;
+  box-shadow: 0 0 0 3.5px rgba(255, 90, 31, 0.18);
+}
+
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3.5px rgba(201, 61, 34, 0.12);
+}
+
+.field input:disabled,
+.field select:disabled {
+  opacity: 0.6;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-mute);
+}
+
+.field-other {
+  animation: dropIn 0.25s var(--ease);
+}
+
+.field input.field-other {
+  height: 44px;
+}
+
+.field-error {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--red);
+}
+
+.input-badge-wrap {
+  position: relative;
+}
+
+.field .input-badge-wrap input {
+  padding-right: 132px;
+  border-color: var(--line);
+  background-color: rgba(22, 20, 15, 0.035);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.field .input-badge-wrap input:focus {
+  border-color: var(--line-strong);
+  background-color: rgba(22, 20, 15, 0.035);
+  box-shadow: none;
+}
+
+.input-badge {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--paper-3);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.form-notice {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid rgba(201, 61, 34, 0.25);
+  border-radius: 12px;
+  background: var(--red-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #8c2714;
+}
+
+.form-fineprint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-mute);
+}
+
+.form-fineprint svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Registration closed state
+   -------------------------------------------------------------------------- */
+
+.closed-main {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: 36px var(--gutter) 64px;
+}
+
+.closed-card {
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(28px, 5vw, 52px);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--paper-2);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.closed-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 22px;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--lime);
+  box-shadow: var(--shadow-md);
+  transform: rotate(-4deg);
+}
+
+.closed-card .kicker {
+  justify-content: center;
+}
+
+.closed-card h1 {
+  margin: 0 0 16px;
+  font-size: clamp(34px, 4.4vw, 46px);
+  line-height: 1;
+}
+
+.closed-card h1 em {
+  color: var(--orange-deep);
+}
+
+.closed-lede {
+  max-width: 44ch;
+  margin: 0 auto 22px;
+  font-size: 16px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+
+.closed-lede strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.closed-event {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 6px;
+  padding: 16px 0 22px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.closed-event span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.closed-event svg {
+  color: var(--orange-deep);
+}
+
+.closed-actions {
+  display: flex;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   Digital pass — layout
+   -------------------------------------------------------------------------- */
+
+.pass-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1130px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 50px) var(--gutter) clamp(36px, 5vw, 64px);
+}
+
+.pass-heading {
+  max-width: 700px;
+  margin-bottom: clamp(22px, 3vw, 34px);
+}
+
+.pass-heading h1 {
+  margin: 0 0 12px;
+  font-size: clamp(36px, 4.6vw, 56px);
+  line-height: 0.98;
+  letter-spacing: -0.048em;
+}
+
+.pass-heading h1 em {
+  color: var(--orange-deep);
+}
+
+.pass-lede {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.pass-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 34px);
+}
+
+.pass-stage {
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Digital pass — the ticket
+   -------------------------------------------------------------------------- */
+
+.pass-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(22, 20, 15, 0.13);
+  border-radius: 28px;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow:
+    0 36px 72px -34px rgba(22, 20, 15, 0.52),
+    0 2px 4px rgba(22, 20, 15, 0.06);
+  transition: box-shadow 0.5s var(--ease), border-color 0.4s ease;
+}
+
+.pass-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px clamp(18px, 2.6vw, 26px);
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.pass-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.pass-brand svg {
+  flex: none;
+  color: var(--lime);
+}
+
+.pass-brand span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pass-type {
+  flex: none;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pass-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  padding: clamp(20px, 2.8vw, 30px) clamp(18px, 2.6vw, 30px) 22px;
+  background:
+    radial-gradient(420px 220px at 100% 0%, rgba(255, 90, 31, 0.13), transparent 70%),
+    var(--paper-2);
+}
+
+.pass-identity {
+  min-width: 0;
+}
+
+.pass-label {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
+.pass-name {
+  margin: 0 0 18px;
+  font-size: clamp(27px, 3.3vw, 40px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.pass-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.pass-fields strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 1.3vw, 16px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.pass-fields strong.mono {
+  font-family: var(--font-mono);
+  font-size: clamp(13.5px, 1.2vw, 15px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.pass-qr-wrap {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.qr-plate {
+  display: grid;
+  place-items: center;
+  width: clamp(108px, 11.5vw, 144px);
+  aspect-ratio: 1;
+  padding: 7px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 14px 26px -18px rgba(22, 20, 15, 0.4);
+  transition: transform 0.4s var(--ease);
+}
+
+.pass-card:hover .qr-plate {
+  transform: scale(1.025) rotate(-1deg);
+}
+
+.qr-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.qr-plate.qr-failed::after {
+  content: 'QR unavailable';
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--ink-mute);
+}
+
+.qr-caption {
+  margin: 0;
+  font-size: 8.5px;
+  text-align: center;
+}
+
+.pass-perf {
+  position: relative;
+  height: 0;
+  margin: 0 clamp(16px, 2.4vw, 24px);
+  border-top: 2px dashed rgba(22, 20, 15, 0.17);
+}
+
+.pass-perf::before,
+.pass-perf::after {
+  content: '';
+  position: absolute;
+  top: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px rgba(22, 20, 15, 0.1);
+}
+
+.pass-perf::before {
+  left: -36px;
+}
+
+.pass-perf::after {
+  right: -36px;
+}
+
+.pass-meta {
+  display: grid;
+  grid-template-columns: 1.25fr 0.92fr 1.08fr;
+  gap: 14px;
+  padding: 20px clamp(18px, 2.6vw, 30px);
+}
+
+.pass-meta-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pass-email {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pass-id {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pass-id .mono {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.mini-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(22, 20, 15, 0.06);
+  color: var(--ink-soft);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease);
+}
+
+.mini-copy:hover {
+  background: var(--ink);
+  color: var(--lime);
+}
+
+.mini-copy:active {
+  transform: scale(0.92);
+}
+
+.pass-meta-col > strong:not(.pass-id) {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.pass-venue {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@supports (text-wrap: pretty) {
+  .pass-venue {
+    white-space: normal;
+    text-wrap: pretty;
+  }
+}
+
+.pass-barcode {
+  height: 26px;
+  margin: 0 clamp(18px, 2.6vw, 30px) 18px;
+  border-radius: 3px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 2px,
+    transparent 2px 4px,
+    var(--ink) 4px 5px,
+    transparent 5px 8px,
+    var(--ink) 8px 11px,
+    transparent 11px 13px,
+    var(--ink) 13px 14px,
+    transparent 14px 17px,
+    var(--ink) 17px 18px,
+    transparent 18px 22px
+  );
+  opacity: 0.82;
+}
+
+.pass-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px clamp(18px, 2.6vw, 30px);
+  background: var(--ink);
+  color: var(--cream);
+  transition: background-color 0.45s ease;
+}
+
+.pass-status-copy {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.status-dot {
+  position: relative;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 0 4px rgba(255, 90, 31, 0.2);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.pass-status-copy > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pass-status-copy strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.pass-status-copy span:not(.status-dot) {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--cream-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pass-serial {
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--cream-mute);
+}
+
+.pass-card.is-checked-in .status-dot {
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgba(201, 242, 75, 0.2);
+}
+
+.pass-card.is-checked-in .pass-statusbar {
+  background: #1a2410;
+}
+
+/* Checked-in stamp */
+
+/* Sits on the dark ticket header, tucked left of the "Student pass" tab, so the QR stays clear. */
+.pass-stamp {
+  position: absolute;
+  top: 3px;
+  right: 132px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 13px 7px;
+  border: 2.5px solid #1c8a4a;
+  border-radius: 10px;
+  background: rgba(250, 247, 239, 0.9);
+  color: #1c8a4a;
+  box-shadow: inset 0 0 0 1.5px rgba(28, 138, 74, 0.15);
+  opacity: 0;
+  pointer-events: none;
+  transform: rotate(-12deg) scale(1.5);
+  transition: opacity 0.3s ease, transform 0.5s var(--ease-spring);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.pass-stamp span {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pass-stamp em {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pass-card.is-checked-in .pass-stamp {
+  opacity: 1;
+  transform: rotate(-7deg) scale(1);
+}
+
+.pass-card.just-checked {
+  animation: passFlash 0.9s ease;
+}
+
+.pass-card.just-checked .pass-stamp {
+  animation: stampThump 0.7s var(--ease-spring);
+}
+
+.pass-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--ink-mute);
+}
+
+.pass-caption svg {
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+   Digital pass — side column
+   -------------------------------------------------------------------------- */
+
+.pass-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.status-card {
+  position: relative;
+  padding: 22px 22px 20px;
+  overflow: hidden;
+  border-radius: 24px;
+  background-color: var(--ink);
+  background-image: radial-gradient(380px 210px at 100% 0%, rgba(255, 90, 31, 0.22), transparent 70%);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 240, 227, 0.08),
+    var(--shadow-md);
+  transition: background-color 0.5s ease;
+}
+
+.status-card.is-checked {
+  background-color: #17210e;
+  background-image: radial-gradient(380px 220px at 100% 0%, rgba(201, 242, 75, 0.24), transparent 70%);
+}
+
+.status-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.live-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cream-soft);
+}
+
+.live-label .pulse-dot {
+  background: var(--lime);
+}
+
+.live-label .pulse-dot::after {
+  color: var(--lime);
+}
+
+.status-pill {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 90, 31, 0.2);
+  color: #ffb198;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.status-card.is-checked .status-pill {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.status-card h2 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 2.4vw, 30px);
+  letter-spacing: -0.03em;
+  color: var(--cream);
+}
+
+.status-card > p {
+  margin: 0 0 20px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--cream-soft);
+}
+
+.status-timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.status-timeline li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+.status-timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.status-timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 27px;
+  bottom: 2px;
+  left: 11.5px;
+  width: 1.5px;
+  background: var(--line-cream-strong);
+}
+
+.tl-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--line-cream-strong);
+  border-radius: 50%;
+  color: var(--ink);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.status-timeline li.is-done .tl-dot {
+  border-color: var(--lime);
+  background: var(--lime);
+}
+
+.status-timeline li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.status-timeline strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--cream);
+}
+
+.status-timeline li:not(.is-done) strong {
+  font-weight: 500;
+  color: var(--cream-soft);
+}
+
+.status-timeline li > div span {
+  font-size: 12.5px;
+  color: var(--cream-soft);
+}
+
+.status-progress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(245, 240, 227, 0.12);
+}
+
+.status-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--orange), var(--lime));
+  transition: width 0.75s var(--ease);
+}
+
+.side-card {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper-2);
+}
+
+.side-card h3 {
+  margin: 0 0 14px;
+  font-size: 16.5px;
+  letter-spacing: -0.022em;
+}
+
+.pass-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pass-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pass-actions-row .btn {
+  gap: 7px;
+  padding: 11px 10px;
+  font-size: 13px;
+}
+
+.tips-card {
+  border-style: dashed;
+  background: transparent;
+}
+
+.tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tips-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.tips-list li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(22, 20, 15, 0.06);
+  color: var(--ink-soft);
+}
+
+.tips-list p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Shared animation
+   -------------------------------------------------------------------------- */
+
+@keyframes dropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes passFlash {
+  0% {
+    border-color: var(--lime-deep);
+    box-shadow:
+      0 0 0 5px rgba(201, 242, 75, 0.55),
+      0 36px 72px -34px rgba(22, 20, 15, 0.52);
+  }
+  100% {
+    border-color: rgba(22, 20, 15, 0.13);
+    box-shadow:
+      0 0 0 0 rgba(201, 242, 75, 0),
+      0 36px 72px -34px rgba(22, 20, 15, 0.52);
+  }
+}
+
+@keyframes stampThump {
+  0% {
+    opacity: 0;
+    transform: rotate(-16deg) scale(1.9);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-4deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-7deg) scale(1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Student views responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1020px) {
+  .app-header-meta {
+    display: none;
+  }
+
+  .pass-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pass-stage {
+    max-width: 640px;
+  }
+
+  .pass-side {
+    max-width: 640px;
+  }
+}
+
+@media (max-width: 860px) {
+  .register-main {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 640px;
+    gap: 30px;
+  }
+
+  .register-intro h1 br {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .user-trigger {
+    padding-right: 8px;
+  }
+
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .signed-in-event {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .signed-in-event > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .pass-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pass-qr-wrap {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+  }
+
+  .qr-plate {
+    width: 112px;
+    padding: 0;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .pass-card:hover .qr-plate {
+    transform: none;
+  }
+
+  .qr-caption {
+    max-width: 8ch;
+    font-size: 9px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  .pass-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+
+  .pass-meta-col:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .pass-serial {
+    display: none;
+  }
+
+  /* Header keeps only the brand mark; the wordmark lives in the app header right above. */
+  .pass-brand span {
+    display: none;
+  }
+
+  .pass-stamp {
+    top: 3px;
+    right: 121px;
+    padding: 7px 11px 6px;
+  }
+
+  .pass-stamp span {
+    font-size: 12px;
+  }
+
+  .app-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .app-header-inner {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .user-trigger-name {
+    display: none;
+  }
+
+  .user-trigger {
+    padding: 4px;
+  }
+
+  .user-trigger > svg {
+    display: none;
+  }
+
+  .form-head-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .pass-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pass-actions-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print — only the pass card
+   -------------------------------------------------------------------------- */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .pass-card,
+  .pass-card * {
+    visibility: visible !important;
+  }
+
+  .pass-card {
+    position: absolute !important;
+    top: 14mm;
+    left: 50% !important;
+    width: 160mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 1px solid #b9b3a6 !important;
+    box-shadow: none !important;
+    transform: translateX(-50%) !important;
+    animation: none !important;
+  }
+
+  .pass-card .mini-copy {
+    display: none !important;
+  }
+
+  .pass-card .qr-plate {
+    transform: none !important;
+  }
+
+  .app-header,
+  .pass-heading,
+  .pass-side,
+  .pass-caption,
+  .app-footer,
+  .toast-root,
+  .modal-backdrop {
+    display: none !important;
+  }
+}

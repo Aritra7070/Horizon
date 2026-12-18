@@ -1,0 +1,24 @@
+{
+  "name": "HORIZON '26 — Student Pass",
+  "short_name": "HORIZON '26",
+  "description": "Your digital pass for HORIZON '26. Register once, show your QR, get checked in.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f1ece0",
+  "theme_color": "#16140f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+!.env.emulator
+.firebase
+*.log
+.firebase-log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+coverage
+e2e-shots

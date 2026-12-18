@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function emailKey() {
+      return request.auth.token.email.lower();
+    }
+
+    function organizerPath() {
+      return /databases/$(database)/documents/config/organizers;
+    }
+
+    function eventPath() {
+      return /databases/$(database)/documents/config/event;
+    }
+
+    function isOrganizer() {
+      return signedIn()
+        && exists(organizerPath())
+        && emailKey() in get(organizerPath()).data.emails;
+    }
+
+    function registrationOpen() {
+      return !exists(eventPath()) || get(eventPath()).data.registrationOpen == true;
+    }
+
+    // ------------------------------------------------------------------
+    // Public event configuration (readable by anyone, editable by organizers)
+    // ------------------------------------------------------------------
+
+    match /config/event {
+      allow read: if true;
+
+      allow create, update: if isOrganizer()
+        && request.resource.data.keys().hasOnly([
+          'name', 'tagline', 'start', 'end', 'venue',
+          'timezone', 'timezoneLabel', 'utcOffset', 'registrationOpen', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.tagline is string
+        && request.resource.data.tagline.size() >= 2
+        && request.resource.data.tagline.size() <= 140
+        && request.resource.data.venue is string
+        && request.resource.data.venue.size() >= 2
+        && request.resource.data.venue.size() <= 100
+        && request.resource.data.start is string
+        && request.resource.data.start.size() <= 40
+        && request.resource.data.end is string
+        && request.resource.data.end.size() <= 40
+        && request.resource.data.timezone is string
+        && request.resource.data.timezone.size() <= 60
+        && request.resource.data.timezoneLabel is string
+        && request.resource.data.timezoneLabel.size() <= 12
+        && request.resource.data.utcOffset is string
+        && request.resource.data.utcOffset.matches('^[+-][0-9]{2}:[0-9]{2}$')
+        && request.resource.data.registrationOpen is bool
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Organizer allow-list
+    // Readable by authenticated users so the app can tell whether to show
+    // the desk. Writable only by existing organizers. The first organizer
+    // can be bootstrapped once, for their own email, when the doc is absent.
+    // ------------------------------------------------------------------
+
+    match /config/organizers {
+      allow get: if request.auth != null;
+
+      allow create: if signedIn()
+        && !exists(organizerPath())
+        && request.resource.data.keys().hasOnly(['emails', 'createdAt', 'createdBy'])
+        && request.resource.data.emails == [emailKey()]
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOrganizer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['emails', 'updatedAt'])
+        && request.resource.data.emails is list
+        && request.resource.data.emails.size() >= 1
+        && request.resource.data.emails.size() <= 8
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Student registrations
+    // Doc ID is the Firebase Auth UID, so one pass per Google account.
+    // ------------------------------------------------------------------
+
+    match /registrations/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function validCreate() {
+        let data = request.resource.data;
+        return signedIn()
+          && isOwner()
+          && data.keys().hasOnly([
+            'name', 'rollNumber', 'branch', 'email', 'photoURL',
+            'status', 'createdAt', 'checkedInAt', 'checkedInBy'
+          ])
+          && data.name is string
+          && data.name.size() >= 2
+          && data.name.size() <= 80
+          && data.rollNumber is string
+          && data.rollNumber.matches('^[A-Z0-9][A-Z0-9_-]{2,19}$')
+          && data.branch is string
+          && data.branch.size() >= 2
+          && data.branch.size() <= 80
+          && data.email == emailKey()
+          && (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 500))
+          && data.status == 'registered'
+          && data.createdAt == request.time
+          && data.checkedInAt == null
+          && data.checkedInBy == null
+          && registrationOpen()
+          && getAfter(/databases/$(database)/documents/rollNumbers/$(data.rollNumber)).data.uid == uid;
+      }
+
+      allow get: if signedIn() && (isOwner() || isOrganizer());
+      allow list: if isOrganizer();
+      allow create: if validCreate();
+
+      // Organizers can only flip attendance fields. Identity fields are immutable.
+      allow update: if isOrganizer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'checkedInAt', 'checkedInBy'])
+        && request.resource.data.status in ['registered', 'checkedIn']
+        && (
+          (request.resource.data.status == 'checkedIn'
+            && request.resource.data.checkedInAt == request.time
+            && request.resource.data.checkedInBy == emailKey())
+          || (request.resource.data.status == 'registered'
+            && request.resource.data.checkedInAt == null
+            && request.resource.data.checkedInBy == null)
+        );
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Roll-number uniqueness index. Created atomically with a registration.
+    // ------------------------------------------------------------------
+
+    match /rollNumbers/{roll} {
+      allow get: if request.auth != null;
+      allow list: if isOrganizer();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && roll == getAfter(/databases/$(database)/documents/registrations/$(request.auth.uid)).data.rollNumber;
+
+      allow update, delete: if false;
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
