@@ -34,4 +34,5 @@ export const DEFAULT_DOC_TITLE = "HORIZON '26";
 
 export const STORAGE_KEYS = {
   lastEmail: 'horizon.lastEmail',
+  qrColor: 'horizon.qrColor',
 } as const;

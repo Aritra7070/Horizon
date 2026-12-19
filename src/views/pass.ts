@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth';
+import { STORAGE_KEYS } from '../config';
 import {
   buildCalendarFile,
   downloadBlob,
@@ -12,7 +13,7 @@ import {
   slugify,
 } from '../lib/format';
 import { brandMark, icon } from '../lib/icons';
-import { passPayload, qrDataUrl } from '../lib/qr';
+import { isQrColor, passPayload, QR_COLOR_OPTIONS, qrDataUrl } from '../lib/qr';
 import { copyToClipboard, showToast } from '../lib/ui';
 import type { EventConfig, Registration } from '../types';
 import {
@@ -37,6 +38,8 @@ export function renderPass(root: HTMLElement, opts: PassOptions): PassInstance {
   const { user } = opts;
   let event = opts.event;
   let registration = opts.registration;
+  let qrExpanded = false;
+  let qrColor = readSavedQrColor();
 
   document.body.dataset.view = 'pass';
   document.body.classList.remove('theme-dark');
@@ -62,25 +65,44 @@ export function renderPass(root: HTMLElement, opts: PassOptions): PassInstance {
               </div>
 
               <div class="pass-hero">
-                <div class="pass-identity">
-                  <span class="pass-label">Name</span>
-                  <h2 class="pass-name" data-pass-name>${escapeHtml(registration.name)}</h2>
-                  <div class="pass-fields">
-                    <div>
-                      <span class="pass-label">Roll number</span>
-                      <strong class="mono" data-pass-roll>${escapeHtml(registration.rollNumber)}</strong>
-                    </div>
-                    <div>
-                      <span class="pass-label">Branch</span>
-                      <strong data-pass-branch>${escapeHtml(registration.branch)}</strong>
+                <div class="pass-identity-clip">
+                  <div class="pass-identity" id="pass-identity">
+                    <span class="pass-label">Name</span>
+                    <h2 class="pass-name" data-pass-name>${escapeHtml(registration.name)}</h2>
+                    <div class="pass-fields">
+                      <div>
+                        <span class="pass-label">Roll number</span>
+                        <strong class="mono" data-pass-roll>${escapeHtml(registration.rollNumber)}</strong>
+                      </div>
+                      <div>
+                        <span class="pass-label">Branch</span>
+                        <strong data-pass-branch>${escapeHtml(registration.branch)}</strong>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <div class="pass-qr-wrap">
-                  <div class="qr-plate" data-qr-plate>
-                    <img data-pass-qr alt="QR code for ${escapeHtml(registration.name)}'s event pass" />
+                <div class="pass-qr-zone">
+                  <button
+                    type="button"
+                    class="pass-qr-wrap"
+                    data-action="toggle-qr"
+                    aria-expanded="false"
+                    aria-controls="pass-identity"
+                    aria-label="Enlarge QR code"
+                  >
+                    <span class="qr-plate" data-qr-plate>
+                      <img data-pass-qr alt="QR code for ${escapeHtml(registration.name)}'s event pass" />
+                    </span>
+                    <span class="pass-label qr-caption">
+                      <span class="qr-caption-live" data-qr-caption>Tap to enlarge</span>
+                      <span class="qr-caption-icon" data-qr-caption-icon aria-hidden="true">${icon('expand', 13)}</span>
+                      <span class="qr-caption-print" aria-hidden="true">Scan at the desk</span>
+                    </span>
+                  </button>
+                  <div class="qr-palette" data-qr-palette role="group" aria-label="QR code colour">
+                    <span class="qr-palette-label">QR colour</span>
+                    <div class="qr-swatches">${qrSwatchesHTML(qrColor)}</div>
                   </div>
-                  <span class="pass-label qr-caption">Scan at the desk</span>
                 </div>
               </div>
 
@@ -195,7 +217,7 @@ export function renderPass(root: HTMLElement, opts: PassOptions): PassInstance {
   let qrRequest = 0;
   const loadQr = () => {
     const request = ++qrRequest;
-    void qrDataUrl(passPayload(registration), 480)
+    void qrDataUrl(passPayload(registration), 480, qrColor)
       .then((url) => {
         if (request !== qrRequest) return;
         const img = root.querySelector<HTMLImageElement>('[data-pass-qr]');
@@ -208,12 +230,51 @@ export function renderPass(root: HTMLElement, opts: PassOptions): PassInstance {
   };
   loadQr();
 
+  /* QR focus mode: tap the QR to enlarge it inline, tap again or press Esc to shrink. */
+  const setQrExpanded = (next: boolean) => {
+    if (qrExpanded === next) return;
+    qrExpanded = next;
+    const card = root.querySelector<HTMLElement>('[data-pass-card]');
+    const toggle = root.querySelector<HTMLButtonElement>('[data-action="toggle-qr"]');
+    const caption = root.querySelector<HTMLElement>('[data-qr-caption]');
+    const captionIcon = root.querySelector<HTMLElement>('[data-qr-caption-icon]');
+    card?.classList.toggle('is-qr-expanded', qrExpanded);
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(qrExpanded));
+      toggle.setAttribute('aria-label', qrExpanded ? 'Shrink QR code' : 'Enlarge QR code');
+    }
+    if (caption) caption.textContent = qrExpanded ? 'Tap to shrink' : 'Tap to enlarge';
+    if (captionIcon) captionIcon.innerHTML = icon(qrExpanded ? 'shrink' : 'expand', 13);
+  };
+
+  const setQrColor = (next: string) => {
+    if (!isQrColor(next) || next === qrColor) return;
+    qrColor = next;
+    saveQrColor(qrColor);
+    root.querySelectorAll<HTMLButtonElement>('[data-action="qr-color"]').forEach((swatch) => {
+      const active = swatch.dataset.qrColor === qrColor;
+      swatch.classList.toggle('is-active', active);
+      swatch.setAttribute('aria-pressed', String(active));
+    });
+    loadQr();
+  };
+
+  const onKeyDown = (keyEvent: KeyboardEvent) => {
+    if (keyEvent.key !== 'Escape' || !qrExpanded) return;
+    setQrExpanded(false);
+    root.querySelector<HTMLButtonElement>('[data-action="toggle-qr"]')?.focus({ preventScroll: true });
+  };
+
   /* Actions */
   const onRootClick = (clickEvent: MouseEvent) => {
     const target = (clickEvent.target as HTMLElement | null)?.closest<HTMLElement>('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
-    if (action === 'copy-id') {
+    if (action === 'toggle-qr') {
+      setQrExpanded(!qrExpanded);
+    } else if (action === 'qr-color') {
+      setQrColor(target.dataset.qrColor ?? '');
+    } else if (action === 'copy-id') {
       void copyToClipboard(registration.passId).then((ok) => {
         showToast(ok ? 'Pass ID copied.' : 'Could not copy the pass ID.', {
           tone: ok ? 'success' : 'error',
@@ -239,6 +300,7 @@ export function renderPass(root: HTMLElement, opts: PassOptions): PassInstance {
     }
   };
   root.addEventListener('click', onRootClick);
+  document.addEventListener('keydown', onKeyDown);
 
   let stampTimer = 0;
 
@@ -307,9 +369,44 @@ export function renderPass(root: HTMLElement, opts: PassOptions): PassInstance {
     destroy: () => {
       window.clearTimeout(stampTimer);
       root.removeEventListener('click', onRootClick);
+      document.removeEventListener('keydown', onKeyDown);
       header.destroy();
     },
   };
+}
+
+function readSavedQrColor(): string {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEYS.qrColor);
+    if (isQrColor(saved)) return saved;
+  } catch {
+    /* storage can be unavailable in private contexts */
+  }
+  return QR_COLOR_OPTIONS[0].value;
+}
+
+function saveQrColor(value: string): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.qrColor, value);
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function qrSwatchesHTML(selected: string): string {
+  return QR_COLOR_OPTIONS.map((option) => {
+    const active = option.value === selected;
+    return `<button
+      type="button"
+      class="qr-swatch${active ? ' is-active' : ''}"
+      data-action="qr-color"
+      data-qr-color="${option.value}"
+      style="--swatch:${option.value}"
+      aria-label="${escapeHtml(option.name)} QR colour"
+      aria-pressed="${active}"
+      title="${escapeHtml(option.name)}"
+    >${icon('check', 12, 2.8)}</button>`;
+  }).join('');
 }
 
 function statusSubline(registration: Registration, event: EventConfig): string {

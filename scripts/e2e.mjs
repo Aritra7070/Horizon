@@ -46,6 +46,41 @@ const shot = (page, name, opts = {}) => page.screenshot({ path: `${SHOTS}/${name
 
 const countPdfPages = (buffer) => (buffer.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
 
+async function qrState(page) {
+  return page.evaluate(() => {
+    const card = document.querySelector('.pass-card');
+    const toggle = document.querySelector('[data-action="toggle-qr"]');
+    const plate = document.querySelector('[data-qr-plate]');
+    const clip = document.querySelector('.pass-identity-clip');
+    const caption = document.querySelector('[data-qr-caption]');
+    if (!card || !toggle || !plate || !clip || !caption) return null;
+    const p = plate.getBoundingClientRect();
+    const qrSrc = document.querySelector('[data-pass-qr]')?.src || '';
+    return {
+      tag: toggle.tagName,
+      expanded: card.classList.contains('is-qr-expanded'),
+      aria: toggle.getAttribute('aria-expanded'),
+      label: toggle.getAttribute('aria-label'),
+      caption: caption.textContent.trim(),
+      paletteDisplay: getComputedStyle(document.querySelector('.qr-palette')).display,
+      swatches: document.querySelectorAll('[data-action="qr-color"]').length,
+      activeColors: Array.from(document.querySelectorAll('.qr-swatch[aria-pressed="true"]')).map((el) => el.getAttribute('data-qr-color')),
+      qrSig: `${qrSrc.length}:${qrSrc.slice(-32)}`,
+      qrW: Math.round(p.width),
+      qrH: Math.round(p.height),
+      qrLeft: Math.round(p.left),
+      qrRight: Math.round(p.right),
+      qrTop: Math.round(p.top),
+      qrBottom: Math.round(p.bottom),
+      clipH: Math.round(clip.getBoundingClientRect().height),
+      clipOpacity: Number(getComputedStyle(clip).opacity),
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    };
+  });
+}
+
 async function mobileHeaderLayout(page) {
   return page.evaluate(() => {
     const inner = document.querySelector('.app-header-inner');
@@ -458,8 +493,46 @@ await org.waitForTimeout(300);
 await shot(org, '15-organizer-desk-full', { fullPage: true });
 
 /* ====================================================================== */
-/* H. Student pass actions: copy ID, calendar .ics, print                 */
+/* H. Student pass actions: QR focus mode, copy ID, calendar, print       */
 /* ====================================================================== */
+const qrCompact = await qrState(s2);
+check(
+  'QR toggle is an accessible button collapsed by default',
+  !!qrCompact && qrCompact.tag === 'BUTTON' && !qrCompact.expanded && qrCompact.aria === 'false' && qrCompact.label === 'Enlarge QR code' && qrCompact.caption === 'Tap to enlarge' && qrCompact.paletteDisplay === 'none' && qrCompact.swatches === 5 && qrCompact.activeColors[0] === '#131311',
+  JSON.stringify(qrCompact),
+);
+await s2.locator('[data-action="toggle-qr"]').click();
+await s2.waitForTimeout(650);
+const qrDesktopExpanded = await qrState(s2);
+check(
+  'tapping QR expands it inline on desktop',
+  !!qrDesktopExpanded && qrDesktopExpanded.expanded && qrDesktopExpanded.aria === 'true' && qrDesktopExpanded.label === 'Shrink QR code' && qrDesktopExpanded.caption === 'Tap to shrink' && qrDesktopExpanded.qrW >= 260 && Math.abs(qrDesktopExpanded.qrW - qrDesktopExpanded.qrH) <= 1 && qrDesktopExpanded.paletteDisplay === 'flex' && qrDesktopExpanded.swatches === 5,
+  JSON.stringify(qrDesktopExpanded),
+);
+check(
+  'expanded QR collapses the identity block',
+  !!qrDesktopExpanded && qrDesktopExpanded.clipH <= 1 && qrDesktopExpanded.clipOpacity <= 0.05,
+  JSON.stringify({ clipH: qrDesktopExpanded?.clipH, clipOpacity: qrDesktopExpanded?.clipOpacity }),
+);
+await shot(s2, '10b-pass-qr-expanded-desktop');
+await s2.locator('[data-action="toggle-qr"]').click();
+await s2.waitForTimeout(650);
+const qrDesktopCollapsed = await qrState(s2);
+check(
+  'tapping expanded QR shrinks it back',
+  !!qrDesktopCollapsed && !qrDesktopCollapsed.expanded && qrDesktopCollapsed.aria === 'false' && qrDesktopCollapsed.caption === 'Tap to enlarge' && qrDesktopCollapsed.qrW <= 150 && qrDesktopCollapsed.clipH > 40 && qrDesktopCollapsed.paletteDisplay === 'none',
+  JSON.stringify(qrDesktopCollapsed),
+);
+await s2.locator('[data-action="toggle-qr"]').focus();
+await s2.keyboard.press('Enter');
+await s2.waitForTimeout(650);
+const qrKeyboardExpanded = await qrState(s2);
+check('keyboard Enter expands the QR', !!qrKeyboardExpanded && qrKeyboardExpanded.expanded && qrKeyboardExpanded.aria === 'true', JSON.stringify(qrKeyboardExpanded));
+await s2.keyboard.press('Escape');
+await s2.waitForTimeout(650);
+const qrEscape = await qrState(s2);
+check('Escape shrinks the expanded QR', !!qrEscape && !qrEscape.expanded && qrEscape.aria === 'false' && qrEscape.caption === 'Tap to enlarge', JSON.stringify(qrEscape));
+
 await s2.locator('[data-action="copy-id"]').click();
 const copyIdToast = await waitToastMatch(s2, /Pass ID copied/);
 const clipId = await s2.evaluate(() => navigator.clipboard.readText());
@@ -480,6 +553,9 @@ await s2.locator('.pass-actions [data-action="copy-link"]').click();
 const s2LinkToast = await waitToastMatch(s2, /Invite link copied/);
 check('student invite link copy shows toast', s2LinkToast);
 
+await s2.locator('[data-action="toggle-qr"]').click();
+await s2.waitForTimeout(650);
+check('QR expanded again before print test', (await s2.locator('.pass-card.is-qr-expanded').count()) === 1);
 await s2.emulateMedia({ media: 'print' });
 await s2.waitForTimeout(300);
 const printState = await s2.evaluate(() => ({
@@ -487,8 +563,19 @@ const printState = await s2.evaluate(() => ({
   side: getComputedStyle(document.querySelector('.pass-side')).display,
   heading: getComputedStyle(document.querySelector('.pass-heading')).display,
   cardVisibility: getComputedStyle(document.querySelector('.pass-card')).visibility,
+  identityOpacity: Number(getComputedStyle(document.querySelector('.pass-identity-clip')).opacity),
+  identityRows: getComputedStyle(document.querySelector('.pass-identity-clip')).gridTemplateRows,
+  qrWidth: Math.round(document.querySelector('.qr-plate').getBoundingClientRect().width),
+  captionLive: getComputedStyle(document.querySelector('.qr-caption-live')).display,
+  captionPrint: getComputedStyle(document.querySelector('.qr-caption-print')).display,
+  palette: getComputedStyle(document.querySelector('.qr-palette')).display,
 }));
 check('print mode hides chrome and keeps pass visible', printState.header === 'none' && printState.side === 'none' && printState.heading === 'none' && printState.cardVisibility === 'visible', JSON.stringify(printState));
+check(
+  'print mode restores the compact pass even when QR is expanded on screen',
+  printState.identityOpacity === 1 && printState.qrWidth <= 160 && printState.captionLive === 'none' && printState.captionPrint !== 'none' && printState.palette === 'none',
+  JSON.stringify({ identityOpacity: printState.identityOpacity, identityRows: printState.identityRows, qrWidth: printState.qrWidth, captionLive: printState.captionLive, captionPrint: printState.captionPrint, palette: printState.palette }),
+);
 await shot(s2, '16-pass-print', { fullPage: false });
 
 // page.pdf() follows the emulated media, so keep print media active while exporting.
@@ -650,6 +737,89 @@ check(
     passHeader.menuLeft > passHeader.innerCenter &&
     passHeader.menuLeft - passHeader.brandRight > 24,
   JSON.stringify(passHeader),
+);
+
+// mobile QR focus mode
+const mQrCompact = await qrState(mStu);
+check(
+  'mobile QR is a button with an enlarge hint in compact state',
+  !!mQrCompact && mQrCompact.tag === 'BUTTON' && !mQrCompact.expanded && mQrCompact.caption === 'Tap to enlarge' && mQrCompact.qrW >= 112 && mQrCompact.qrW <= 132,
+  JSON.stringify(mQrCompact),
+);
+await mStu.locator('[data-action="toggle-qr"]').click();
+await mStu.waitForTimeout(700);
+const mQrExpanded = await qrState(mStu);
+check(
+  'mobile tap dramatically enlarges the QR inline',
+  !!mQrExpanded && mQrExpanded.expanded && mQrExpanded.aria === 'true' && mQrExpanded.caption === 'Tap to shrink' && mQrExpanded.qrW >= 240 && Math.abs(mQrExpanded.qrW - mQrExpanded.qrH) <= 1,
+  JSON.stringify(mQrExpanded),
+);
+check(
+  'mobile expanded QR fits the viewport with no horizontal overflow',
+  !!mQrExpanded && mQrExpanded.qrLeft >= 0 && mQrExpanded.qrRight <= mQrExpanded.innerWidth && mQrExpanded.scrollWidth <= mQrExpanded.innerWidth && mQrExpanded.clipH <= 1,
+  JSON.stringify({ qrLeft: mQrExpanded?.qrLeft, qrRight: mQrExpanded?.qrRight, qrTop: mQrExpanded?.qrTop, qrBottom: mQrExpanded?.qrBottom, innerWidth: mQrExpanded?.innerWidth, innerHeight: mQrExpanded?.innerHeight, scrollWidth: mQrExpanded?.scrollWidth, clipH: mQrExpanded?.clipH }),
+);
+await shot(mStu, '24b-mobile-pass-qr-expanded', { fullPage: false });
+await shot(mStu, '24c-mobile-pass-qr-expanded-full', { fullPage: true });
+
+// QR colour picker in focus mode
+check(
+  'expanded QR reveals five colour swatches with Ink active',
+  !!mQrExpanded && mQrExpanded.paletteDisplay === 'flex' && mQrExpanded.swatches === 5 && mQrExpanded.activeColors.length === 1 && mQrExpanded.activeColors[0] === '#131311',
+  JSON.stringify({ paletteDisplay: mQrExpanded?.paletteDisplay, swatches: mQrExpanded?.swatches, activeColors: mQrExpanded?.activeColors }),
+);
+const inkQrSig = mQrExpanded.qrSig;
+await mStu.locator('[data-action="qr-color"][data-qr-color="#c2410c"]').click();
+await mStu.waitForFunction(
+  (prev) => {
+    const img = document.querySelector('[data-pass-qr]');
+    return !!img && `${img.src.length}:${img.src.slice(-32)}` !== prev;
+  },
+  inkQrSig,
+  { timeout: 8000 },
+);
+await mStu.waitForTimeout(250);
+const mQrOrange = await qrState(mStu);
+check(
+  'choosing a colour re-renders the QR and keeps focus mode open',
+  !!mQrOrange && mQrOrange.expanded && mQrOrange.aria === 'true' && mQrOrange.qrW >= 240 && mQrOrange.qrSig !== inkQrSig && mQrOrange.activeColors.length === 1 && mQrOrange.activeColors[0] === '#c2410c' && (await mStu.locator('.qr-swatch[data-qr-color="#c2410c"]').getAttribute('aria-pressed')) === 'true' && (await mStu.locator('.qr-swatch[data-qr-color="#131311"]').getAttribute('aria-pressed')) === 'false',
+  JSON.stringify({ expanded: mQrOrange?.expanded, qrW: mQrOrange?.qrW, activeColors: mQrOrange?.activeColors, sigChanged: mQrOrange?.qrSig !== inkQrSig }),
+);
+check('chosen QR colour is saved to local storage', (await mStu.evaluate(() => localStorage.getItem('horizon.qrColor'))) === '#c2410c');
+await shot(mStu, '24e-mobile-pass-qr-expanded-orange', { fullPage: false });
+
+await mStu.locator('[data-action="toggle-qr"]').click();
+await mStu.waitForTimeout(700);
+const mQrCollapsed = await qrState(mStu);
+check(
+  'mobile second tap shrinks the QR back',
+  !!mQrCollapsed && !mQrCollapsed.expanded && mQrCollapsed.aria === 'false' && mQrCollapsed.caption === 'Tap to enlarge' && mQrCollapsed.qrW <= 132 && mQrCollapsed.clipH > 40,
+  JSON.stringify(mQrCollapsed),
+);
+
+// narrow 360px phone check while expanded
+await mStu.setViewportSize({ width: 360, height: 740 });
+await mStu.locator('[data-action="toggle-qr"]').click();
+await mStu.waitForTimeout(700);
+const mQr360 = await qrState(mStu);
+check(
+  'expanded QR fits a 360px phone without overflow',
+  !!mQr360 && mQr360.expanded && mQr360.qrW >= 220 && mQr360.qrLeft >= 0 && mQr360.qrRight <= 360 && mQr360.scrollWidth <= mQr360.innerWidth && mQr360.clipH <= 1,
+  JSON.stringify(mQr360),
+);
+await shot(mStu, '24d-mobile-pass-qr-expanded-360', { fullPage: false });
+await mStu.locator('[data-action="toggle-qr"]').click();
+await mStu.waitForTimeout(650);
+await mStu.setViewportSize({ width: 390, height: 844 });
+
+// QR colour preference survives a reload
+await mStu.reload({ waitUntil: 'domcontentloaded' });
+await waitPass(mStu);
+const mQrReloaded = await qrState(mStu);
+check(
+  'chosen QR colour persists after reload',
+  !!mQrReloaded && !mQrReloaded.expanded && mQrReloaded.paletteDisplay === 'none' && mQrReloaded.activeColors.length === 1 && mQrReloaded.activeColors[0] === '#c2410c' && mQrReloaded.qrSig !== inkQrSig,
+  JSON.stringify({ expanded: mQrReloaded?.expanded, paletteDisplay: mQrReloaded?.paletteDisplay, activeColors: mQrReloaded?.activeColors, sigChanged: mQrReloaded?.qrSig !== inkQrSig }),
 );
 
 // mobile registration form

@@ -4,6 +4,20 @@ import { normalizeRoll } from './format';
 
 const cache = new Map<string, string>();
 
+export const QR_COLOR_OPTIONS = [
+  { name: 'Ink', value: '#131311' },
+  { name: 'Orange', value: '#c2410c' },
+  { name: 'Green', value: '#166534' },
+  { name: 'Violet', value: '#5b21b6' },
+  { name: 'Blue', value: '#1d4ed8' },
+] as const;
+
+export const DEFAULT_QR_COLOR = QR_COLOR_OPTIONS[0].value;
+
+export function isQrColor(value: string | null | undefined): value is string {
+  return !!value && QR_COLOR_OPTIONS.some((option) => option.value === value);
+}
+
 export function passPayload(registration: Registration): string {
   return `HZ26:${registration.rollNumber}:${registration.passId}`;
 }
@@ -36,8 +50,13 @@ export function parsePassPayload(raw: string): ParsedPass {
   return { roll: normalizeRoll(value) };
 }
 
-export async function qrDataUrl(text: string, width = 480): Promise<string> {
-  const key = `${width}:${text}`;
+export async function qrDataUrl(
+  text: string,
+  width = 480,
+  dark: string = DEFAULT_QR_COLOR,
+): Promise<string> {
+  const color = isQrColor(dark) ? dark : DEFAULT_QR_COLOR;
+  const key = `${width}:${color}:${text}`;
   const cached = cache.get(key);
   if (cached) return cached;
   const url = await QRCode.toDataURL(text, {
@@ -45,7 +64,7 @@ export async function qrDataUrl(text: string, width = 480): Promise<string> {
     margin: 1,
     width,
     color: {
-      dark: '#131311',
+      dark: color,
       light: '#ffffff',
     },
   });

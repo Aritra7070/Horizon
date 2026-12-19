@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parsePassPayload, passPayload, qrDataUrl } from '../../src/lib/qr';
+import {
+  DEFAULT_QR_COLOR,
+  isQrColor,
+  parsePassPayload,
+  passPayload,
+  QR_COLOR_OPTIONS,
+  qrDataUrl,
+} from '../../src/lib/qr';
 import type { Registration } from '../../src/types';
 
 const registration = (overrides: Partial<Registration> = {}): Registration => ({
@@ -72,5 +79,21 @@ describe('QR image generation', () => {
     const a = await qrDataUrl('HZ26:22CS1042:HZ26-ABC-XYZ', 240);
     const b = await qrDataUrl('HZ26:22CS1042:HZ26-ABC-XYZ', 240);
     expect(a).toBe(b);
+  });
+
+  it('offers high-contrast colour presets and validates them', () => {
+    expect(QR_COLOR_OPTIONS.length).toBeGreaterThanOrEqual(4);
+    expect(isQrColor(DEFAULT_QR_COLOR)).toBe(true);
+    expect(isQrColor('#ffffff')).toBe(false);
+    expect(isQrColor(null)).toBe(false);
+  });
+
+  it('renders a distinct image per QR colour and falls back for unknown colours', async () => {
+    const ink = await qrDataUrl('HZ26:22CS1042:HZ26-ABC-XYZ', 240, '#131311');
+    const orange = await qrDataUrl('HZ26:22CS1042:HZ26-ABC-XYZ', 240, '#c2410c');
+    const fallback = await qrDataUrl('HZ26:22CS1042:HZ26-ABC-XYZ', 240, '#ffffff');
+    expect(orange).not.toBe(ink);
+    expect(orange.startsWith('data:image/png;base64,')).toBe(true);
+    expect(fallback).toBe(ink);
   });
 });
